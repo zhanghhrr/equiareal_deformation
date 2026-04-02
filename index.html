@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>小学生奥数 - 等积变形演示</title>
+    <!-- Tailwind CSS v3 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#4A90E2',
+                        secondary: '#FF6B6B',
+                        accent: '#50E3C2',
+                        neutral: '#F8F9FA',
+                        'triangle-1': '#A7D7FF',
+                        'triangle-2': '#FFA7D0',
+                    },
+                    fontFamily: {
+                        sans: ['Arial Rounded MT Bold', 'Varela Round', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        'btn': '0 4px 0 0 rgba(0,0,0,0.2)',
+                        'btn-pressed': '0 2px 0 0 rgba(0,0,0,0.2)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .btn-3d {
+                @apply relative px-6 py-3 rounded-xl font-bold transform transition-all duration-150 shadow-btn active:translate-y-1 active:shadow-btn-pressed;
+            }
+            .btn-primary {
+                @apply btn-3d bg-primary text-white active:bg-blue-600;
+            }
+            .btn-secondary {
+                @apply btn-3d bg-secondary text-white active:bg-red-600;
+            }
+            .btn-accent {
+                @apply btn-3d bg-accent text-white active:bg-teal-400;
+            }
+            .btn-neutral {
+                @apply btn-3d bg-neutral text-gray-700 active:bg-gray-200;
+            }
+            .btn-active {
+                @apply ring-4 ring-yellow-300 ring-opacity-75;
+            }
+            .draggable-point {
+                @apply w-6 h-6 rounded-full bg-yellow-400 border-2 border-yellow-600 shadow-lg cursor-move transform transition-transform hover:scale-125 active:scale-110;
+            }
+            .tooltip {
+                @apply invisible absolute bg-gray-800 text-white text-xs rounded py-1 px-2 -mt-8 opacity-0 transition-opacity duration-300;
+            }
+            .has-tooltip:hover .tooltip {
+                @apply visible opacity-100 z-50;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-b from-blue-50 to-purple-50 min-h-screen font-sans">
+    <div class="container mx-auto px-4 py-8 max-w-6xl">
+        <!-- 标题区 -->
+        <header class="text-center mb-8">
+            <h1 class="text-4xl md:text-5xl font-bold text-primary mb-2 drop-shadow-md">
+                <i class="fa fa-cubes mr-2"></i>等积变形演示
+            </h1>
+            <p class="text-gray-600 text-lg">拖动黄色圆点，观察图形变化和面积计算</p>
+        </header>
+
+        <!-- 主要内容区 -->
+        <div class="flex flex-col lg:flex-row gap-6">
+            <!-- 左侧控制面板 -->
+            <div class="lg:w-1/3 bg-white rounded-2xl shadow-lg p-6 order-2 lg:order-1">
+                <!-- 图形选择区 -->
+                <div class="mb-8">
+                    <h2 class="text-xl font-bold text-gray-700 mb-4 flex items-center">
+                        <i class="fa fa-shapes mr-2 text-primary"></i>选择图形
+                    </h2>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                        <button id="btn-parallelogram" class="btn-primary btn-active flex flex-col items-center py-2 px-3">
+                            <i class="fa fa-share-alt text-xl mb-1"></i>
+                            <span class="text-sm whitespace-nowrap">平行四边形</span>
+                        </button>
+                        <button id="btn-rectangle" class="btn-secondary flex flex-col items-center py-2 px-3">
+                            <i class="fa fa-square-o text-xl mb-1"></i>
+                            <span class="text-sm whitespace-nowrap">长方形</span>
+                        </button>
+                        <button id="btn-trapezoid" class="btn-accent flex flex-col items-center py-2 px-3">
+                            <i class="fa fa-signal text-xl mb-1"></i>
+                            <span class="text-sm whitespace-nowrap">梯形</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 面积数据展示区 -->
+                <div class="mb-8">
+                    <h2 class="text-xl font-bold text-gray-700 mb-4 flex items-center">
+                        <i class="fa fa-calculator mr-2 text-primary"></i>面积数据
+                    </h2>
+                    <div class="bg-neutral rounded-xl p-4 space-y-4">
+                        <div class="flex justify-between items-center">
+                            <div class="flex items-center">
+                                <div class="w-4 h-4 rounded-full bg-triangle-1 mr-2"></div>
+                                <span class="font-medium">三角形1面积:</span>
+                            </div>
+                            <span id="area1" class="text-lg font-bold text-primary">50.00</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <div class="flex items-center">
+                                <div class="w-4 h-4 rounded-full bg-triangle-2 mr-2"></div>
+                                <span class="font-medium">三角形2面积:</span>
+                            </div>
+                            <span id="area2" class="text-lg font-bold text-secondary">50.00</span>
+                        </div>
+                        <div class="border-t border-gray-300 pt-3 mt-3 space-y-3">
+                            <div class="flex justify-between items-center">
+                                <span class="font-bold text-green-600">三角形面积和:</span>
+                                <span id="total-area" class="text-lg font-bold text-green-600">100.00</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="font-bold text-orange-500">三角形面积差:</span>
+                                <span id="area-diff" class="text-lg font-bold text-orange-500">0.00</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="font-bold text-purple-600">图形总面积:</span>
+                                <span class="text-lg font-bold text-purple-600">100</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 操作按钮区 -->
+                <div class="flex justify-between">
+                    <button id="btn-reset" class="btn-neutral flex items-center">
+                        <i class="fa fa-refresh mr-2"></i>重置图形
+                    </button>
+                    <button id="btn-help" class="btn-neutral flex items-center">
+                        <i class="fa fa-question-circle mr-2"></i>操作帮助
+                    </button>
+                </div>
+            </div>
+
+            <!-- 右侧图形演示区 -->
+            <div class="lg:w-2/3 bg-white rounded-2xl shadow-lg p-6 order-1 lg:order-2">
+                <h2 class="text-xl font-bold text-gray-700 mb-4 flex items-center">
+                    <i class="fa fa-eye mr-2 text-primary"></i>图形演示
+                </h2>
+                <div class="relative bg-neutral rounded-xl overflow-hidden" style="height: 400px;">
+                    <!-- Canvas 绘制区域 -->
+                    <canvas id="canvas" class="w-full h-full"></canvas>
+                    
+
+                </div>
+            </div>
+        </div>
+
+        <!-- 操作说明弹窗 -->
+        <div id="help-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center hidden">
+            <div class="bg-white rounded-2xl shadow-xl p-6 max-w-md w-full mx-4 transform transition-all">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-2xl font-bold text-primary">操作帮助</h2>
+                    <button id="close-help" class="text-gray-500 hover:text-gray-700">
+                        <i class="fa fa-times text-xl"></i>
+                    </button>
+                </div>
+                <div class="space-y-4">
+                    <div class="flex items-start">
+                        <div class="bg-primary bg-opacity-20 rounded-full p-2 mr-3">
+                            <i class="fa fa-mouse-pointer text-primary"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold">拖动操作</h3>
+                            <p class="text-gray-600">点击并拖动黄色圆点，可以改变图形的形状</p>
+                        </div>
+                    </div>
+                    <div class="flex items-start">
+                        <div class="bg-secondary bg-opacity-20 rounded-full p-2 mr-3">
+                            <i class="fa fa-shapes text-secondary"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold">图形选择</h3>
+                            <p class="text-gray-600">点击上方的图形按钮，可以切换不同的图形</p>
+                        </div>
+                    </div>
+                    <div class="flex items-start">
+                        <div class="bg-accent bg-opacity-20 rounded-full p-2 mr-3">
+                            <i class="fa fa-refresh text-accent"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold">重置功能</h3>
+                            <p class="text-gray-600">点击"重置图形"按钮，可以恢复图形到初始状态</p>
+                        </div>
+                    </div>
+                    <div class="flex items-start">
+                        <div class="bg-purple-100 rounded-full p-2 mr-3">
+                            <i class="fa fa-lightbulb-o text-purple-500"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold">等积变形原理</h3>
+                            <p class="text-gray-600">无论怎样拖动，两个三角形的面积之和始终保持不变，这就是等积变形的原理</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-6 text-center">
+                    <button id="close-help-btn" class="btn-primary">我知道了</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 全局变量
+        let currentShape = 'parallelogram'; // 当前选中的图形：'parallelogram', 'rectangle', 'trapezoid'
+        let isDragging = false; // 是否正在拖动
+        let dragPoint = { x: 0, y: 0 }; // 拖动点的位置
+        let canvas, ctx; // Canvas 元素和上下文
+        let canvasWidth, canvasHeight; // Canvas 尺寸
+        let shapeDimensions = { width: 0, height: 0 }; // 图形尺寸
+        let shapePosition = { x: 0, y: 0 }; // 图形位置
+        let triangle1Area = 50; // 三角形1面积
+        let triangle2Area = 50; // 三角形2面积
+        
+        // 颜色定义
+        const colors = {
+            triangle1: '#A7D7FF', // 浅蓝色
+            triangle2: '#FFA7D0', // 浅粉色
+            shapeBorder: '#333333', // 图形边框
+            dragPoint: '#FFD700', // 拖动点
+            dragPointBorder: '#FFA500' // 拖动点边框
+        };
+
+        // 初始化函数
+        function init() {
+            // 获取 Canvas 元素
+            canvas = document.getElementById('canvas');
+            ctx = canvas.getContext('2d');
+            
+            // 设置 Canvas 尺寸
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+            
+            // 初始化图形参数
+            resetShape();
+            
+            // 绑定事件
+            bindEvents();
+            
+            // 初始绘制
+            drawShape();
+        }
+
+        // 调整 Canvas 尺寸
+        function resizeCanvas() {
+            const container = canvas.parentElement;
+            canvas.width = container.clientWidth;
+            canvas.height = container.clientHeight;
+            canvasWidth = canvas.width;
+            canvasHeight = canvas.height;
+            
+            // 重新计算图形尺寸和位置
+            updateShapeDimensions();
+            
+            // 重绘图形
+            drawShape();
+        }
+
+        // 更新图形尺寸和位置
+        function updateShapeDimensions() {
+            // 根据 Canvas 尺寸计算图形尺寸，使图形占展示区约50%
+            const maxWidth = canvasWidth * 0.5;
+            const maxHeight = canvasHeight * 0.5;
+            
+            // 保持合适的宽高比
+            shapeDimensions.width = maxWidth;
+            shapeDimensions.height = maxHeight;
+            
+            // 图形位置（居中）
+            shapePosition.x = (canvasWidth - shapeDimensions.width) / 2;
+            shapePosition.y = (canvasHeight - shapeDimensions.height) / 2;
+            
+            // 更新拖动点位置
+            updateDragPoint();
+        }
+
+        // 重置图形
+        function resetShape() {
+            // 更新图形尺寸和位置
+            updateShapeDimensions();
+            
+            // 重置拖动点位置到初始位置
+            resetDragPoint();
+            
+            // 重置面积
+            triangle1Area = 50;
+            triangle2Area = 50;
+            updateAreaDisplay();
+        }
+
+        // 重置拖动点位置
+        function resetDragPoint() {
+            // 初始点在展示区中心
+            dragPoint.x = canvasWidth / 2;
+            dragPoint.y = canvasHeight / 2;
+        }
+
+        // 更新拖动点位置（在图形变化时保持在展示区中心）
+        function updateDragPoint() {
+            // 保持在展示区中心
+            dragPoint.x = canvasWidth / 2;
+            dragPoint.y = canvasHeight / 2;
+        }
+
+        // 绑定事件
+        function bindEvents() {
+            // 图形选择按钮
+            document.getElementById('btn-parallelogram').addEventListener('click', () => switchShape('parallelogram'));
+            document.getElementById('btn-rectangle').addEventListener('click', () => switchShape('rectangle'));
+            document.getElementById('btn-trapezoid').addEventListener('click', () => switchShape('trapezoid'));
+            
+            // 重置按钮
+            document.getElementById('btn-reset').addEventListener('click', resetShape);
+            
+            // 帮助按钮和关闭帮助
+            document.getElementById('btn-help').addEventListener('click', () => {
+                document.getElementById('help-modal').classList.remove('hidden');
+            });
+            document.getElementById('close-help').addEventListener('click', () => {
+                document.getElementById('help-modal').classList.add('hidden');
+            });
+            document.getElementById('close-help-btn').addEventListener('click', () => {
+                document.getElementById('help-modal').classList.add('hidden');
+            });
+            
+            // Canvas 鼠标事件
+            canvas.addEventListener('mousedown', handleMouseDown);
+            canvas.addEventListener('mousemove', handleMouseMove);
+            canvas.addEventListener('mouseup', handleMouseUp);
+            canvas.addEventListener('mouseleave', handleMouseUp);
+            
+            // 触摸事件支持
+            canvas.addEventListener('touchstart', handleTouchStart, { passive: false });
+            canvas.addEventListener('touchmove', handleTouchMove, { passive: false });
+            canvas.addEventListener('touchend', handleTouchEnd);
+            canvas.addEventListener('touchcancel', handleTouchEnd);
+        }
+
+        // 切换图形
+        function switchShape(shape) {
+            // 更新当前图形
+            currentShape = shape;
+            
+            // 更新按钮样式
+            document.getElementById('btn-parallelogram').classList.remove('btn-active');
+            document.getElementById('btn-rectangle').classList.remove('btn-active');
+            document.getElementById('btn-trapezoid').classList.remove('btn-active');
+            document.getElementById(`btn-${shape}`).classList.add('btn-active');
+            
+            // 重置图形
+            resetShape();
+            
+            // 重绘图形
+            drawShape();
+        }
+
+        // 绘制图形
+        function drawShape() {
+            // 清除画布
+            ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+            
+            // 根据当前图形类型绘制
+            switch (currentShape) {
+                case 'parallelogram':
+                    drawParallelogram();
+                    break;
+                case 'rectangle':
+                    drawRectangle();
+                    break;
+                case 'trapezoid':
+                    drawTrapezoid();
+                    break;
+            }
+            
+            // 确保拖动点绘制在最上层
+            drawDragPoint();
+            
+            // 确保面积状态显示正确
+            updateAreaDisplay();
+        }
+
+        // 绘制平行四边形
+        function drawParallelogram() {
+            // 计算平行四边形的四个顶点（固定形状）
+            const x1 = shapePosition.x;
+            const y1 = shapePosition.y;
+            const x2 = shapePosition.x + shapeDimensions.width;
+            const y2 = shapePosition.y;
+            const x3 = shapePosition.x + shapeDimensions.width - shapeDimensions.width / 4;
+            const y3 = shapePosition.y + shapeDimensions.height;
+            const x4 = shapePosition.x - shapeDimensions.width / 4;
+            const y4 = shapePosition.y + shapeDimensions.height;
+            
+            // 计算拖动点在平行四边形上的位置
+            const dragX = dragPoint.x;
+            const dragY = dragPoint.y;
+            
+            // 计算两个三角形的顶点
+            // 三角形1: (x1,y1), (x2,y2), (dragX,dragY) - 上底边两个端点和拖动点
+            // 三角形2: (x3,y3), (x4,y4), (dragX,dragY) - 下底边两个端点和拖动点
+            
+            // 根据拖动点位置决定绘制顺序
+            // 圆点在上底边之上时，保持粉色区域(三角形2)在上
+            // 圆点在下底边之下时，保持蓝色区域(三角形1)在上
+            const topY = Math.max(y1, y2);
+            const bottomY = Math.min(y3, y4);
+            const drawTriangle1First = dragY > bottomY;
+            
+            if (drawTriangle1First) {
+                // 先绘制三角形2(粉色)
+                ctx.beginPath();
+                ctx.moveTo(x3, y3);
+                ctx.lineTo(x4, y4);
+                ctx.lineTo(dragX, dragY);
+                ctx.closePath();
+                ctx.fillStyle = colors.triangle2;
+                ctx.fill();
+                ctx.strokeStyle = colors.shapeBorder;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                
+                // 再绘制三角形1(蓝色)
+                ctx.beginPath();
+                ctx.moveTo(x1, y1);
+                ctx.lineTo(x2, y2);
+                ctx.lineTo(dragX, dragY);
+                ctx.closePath();
+                ctx.fillStyle = colors.triangle1;
+                ctx.fill();
+                ctx.strokeStyle = colors.shapeBorder;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            } else {
+                // 先绘制三角形1(蓝色)
+                ctx.beginPath();
+                ctx.moveTo(x1, y1);
+                ctx.lineTo(x2, y2);
+                ctx.lineTo(dragX, dragY);
+                ctx.closePath();
+                ctx.fillStyle = colors.triangle1;
+                ctx.fill();
+                ctx.strokeStyle = colors.shapeBorder;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                
+                // 再绘制三角形2(粉色)
+                ctx.beginPath();
+                ctx.moveTo(x3, y3);
+                ctx.lineTo(x4, y4);
+                ctx.lineTo(dragX, dragY);
+                ctx.closePath();
+                ctx.fillStyle = colors.triangle2;
+                ctx.fill();
+                ctx.strokeStyle = colors.shapeBorder;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            }
+            
+            // 绘制平行四边形的边框
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.lineTo(x3, y3);
+            ctx.lineTo(x4, y4);
+            ctx.closePath();
+            ctx.strokeStyle = colors.shapeBorder;
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            
+            // 平行四边形面积 = 底 * 高 = 100
+            const actualArea = 100;
+            
+            // 计算三角形1的面积：(x1,y1), (x2,y2), (dragX,dragY)
+            const rawArea1 = Math.abs((x1 * (y2 - dragY) + x2 * (dragY - y1) + dragX * (y1 - y2)) / 2);
+            
+            // 计算三角形2的面积：(x3,y3), (x4,y4), (dragX,dragY)
+            const rawArea2 = Math.abs((x3 * (y4 - dragY) + x4 * (dragY - y3) + dragX * (y3 - y4)) / 2);
+            
+            // 计算平行四边形的实际像素面积（底 * 高）
+            const base = shapeDimensions.width;
+            const height = shapeDimensions.height;
+            const parallelogramArea = base * height;
+            
+            // 按比例缩放到总面积为100
+            const scaleFactor = actualArea / parallelogramArea;
+            triangle1Area = rawArea1 * scaleFactor;
+            triangle2Area = rawArea2 * scaleFactor;
+            
+            // 更新面积显示
+            updateAreaDisplay();
+        }
+
+        // 绘制长方形
+        function drawRectangle() {
+            // 计算平行四边形的四个顶点（固定形状）
+            const x1 = shapePosition.x;
+            const y1 = shapePosition.y;
+            const x2 = shapePosition.x + shapeDimensions.width;
+            const y2 = shapePosition.y;
+            const x3 = shapePosition.x + shapeDimensions.width - shapeDimensions.width / 4;
+            const y3 = shapePosition.y + shapeDimensions.height;
+            const x4 = shapePosition.x - shapeDimensions.width / 4;
+            const y4 = shapePosition.y + shapeDimensions.height;
+            
+            // 计算拖动点在平行四边形上的位置
+            const dragX = dragPoint.x;
+            const dragY = dragPoint.y;
+            
+            // 计算两个三角形的顶点
+            // 三角形1: (x1,y1), (x2,y2), (dragX,dragY) - 上底边两个端点和拖动点
+            // 三角形2: (x3,y3), (x4,y4), (dragX,dragY) - 下底边两个端点和拖动点
+            
+            // 根据拖动点位置决定绘制顺序
+            // 圆点在上底边之上时，保持粉色区域(三角形2)在上
+            // 圆点在下底边之下时，保持蓝色区域(三角形1)在上
+            const topY = Math.max(y1, y2);
+            const bottomY = Math.min(y3, y4);
+            const drawTriangle1First = dragY > bottomY;
+            
+            if (drawTriangle1First) {
+                // 先绘制三角形2(粉色)
+                ctx.beginPath();
+                ctx.moveTo(x3, y3);
+                ctx.lineTo(x4, y4);
+                ctx.lineTo(dragX, dragY);
+                ctx.closePath();
+                ctx.fillStyle = colors.triangle2;
+                ctx.fill();
+                ctx.strokeStyle = colors.shapeBorder;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                
+                // 再绘制三角形1(蓝色)
+                ctx.beginPath();
+                ctx.moveTo(x1, y1);
+                ctx.lineTo(x2, y2);
+                ctx.lineTo(dragX, dragY);
+                ctx.closePath();
+                ctx.fillStyle = colors.triangle1;
+                ctx.fill();
+                ctx.strokeStyle = colors.shapeBorder;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            } else {
+                // 先绘制三角形1(蓝色)
+                ctx.beginPath();
+                ctx.moveTo(x1, y1);
+                ctx.lineTo(x2, y2);
+                ctx.lineTo(dragX, dragY);
+                ctx.closePath();
+                ctx.fillStyle = colors.triangle1;
+                ctx.fill();
+                ctx.strokeStyle = colors.shapeBorder;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                
+                // 再绘制三角形2(粉色)
+                ctx.beginPath();
+                ctx.moveTo(x3, y3);
+                ctx.lineTo(x4, y4);
+                ctx.lineTo(dragX, dragY);
+                ctx.closePath();
+                ctx.fillStyle = colors.triangle2;
+                ctx.fill();
+                ctx.strokeStyle = colors.shapeBorder;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            }
+            
+            // 绘制平行四边形的边框
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.lineTo(x3, y3);
+            ctx.lineTo(x4, y4);
+            ctx.closePath();
+            ctx.strokeStyle = colors.shapeBorder;
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            
+            // 平行四边形面积 = 底 * 高 = 100
+            const actualArea = 100;
+            
+            // 计算三角形1的面积：(x1,y1), (x2,y2), (dragX,dragY)
+            const rawArea1 = Math.abs((x1 * (y2 - dragY) + x2 * (dragY - y1) + dragX * (y1 - y2)) / 2);
+            
+            // 计算三角形2的面积：(x3,y3), (x4,y4), (dragX,dragY)
+            const rawArea2 = Math.abs((x3 * (y4 - dragY) + x4 * (dragY - y3) + dragX * (y3 - y4)) / 2);
+            
+            // 计算平行四边形的实际像素面积（底 * 高）
+            const base = shapeDimensions.width;
+            const height = shapeDimensions.height;
+            const parallelogramArea = base * height;
+            
+            // 按比例缩放到总面积为100
+            const scaleFactor = actualArea / parallelogramArea;
+            triangle1Area = rawArea1 * scaleFactor;
+            triangle2Area = rawArea2 * scaleFactor;
+            
+            // 更新面积显示
+            updateAreaDisplay();
+        }
+
+        // 绘制长方形
+        function drawRectangle() {
+            // 计算长方形的四个顶点
+            const x1 = shapePosition.x;
+            const y1 = shapePosition.y;
+            const x2 = shapePosition.x + shapeDimensions.width;
+            const y2 = shapePosition.y;
+            const x3 = shapePosition.x + shapeDimensions.width;
+            const y3 = shapePosition.y + shapeDimensions.height;
+            const x4 = shapePosition.x;
+            const y4 = shapePosition.y + shapeDimensions.height;
+            
+            // 计算拖动点在长方形上的位置
+            const dragX = dragPoint.x;
+            const dragY = dragPoint.y;
+            
+            // 计算两个三角形的顶点
+            // 三角形1: (x1,y1), (x2,y2), (dragX,dragY) - 上底边两个端点和拖动点
+            // 三角形2: (x3,y3), (x4,y4), (dragX,dragY) - 下底边两个端点和拖动点
+            
+            // 根据拖动点位置决定绘制顺序
+            // 圆点在上底边之上时，保持粉色区域(三角形2)在上
+            // 圆点在下底边之下时，保持蓝色区域(三角形1)在上
+            const topY = Math.max(y1, y2);
+            const bottomY = Math.min(y3, y4);
+            const drawTriangle1First = dragY > bottomY;
+            
+            if (drawTriangle1First) {
+                // 先绘制三角形2(粉色)
+                ctx.beginPath();
+                ctx.moveTo(x3, y3);
+                ctx.lineTo(x4, y4);
+                ctx.lineTo(dragX, dragY);
+                ctx.closePath();
+                ctx.fillStyle = colors.triangle2;
+                ctx.fill();
+                ctx.strokeStyle = colors.shapeBorder;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                
+                // 再绘制三角形1(蓝色)
+                ctx.beginPath();
+                ctx.moveTo(x1, y1);
+                ctx.lineTo(x2, y2);
+                ctx.lineTo(dragX, dragY);
+                ctx.closePath();
+                ctx.fillStyle = colors.triangle1;
+                ctx.fill();
+                ctx.strokeStyle = colors.shapeBorder;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            } else {
+                // 先绘制三角形1(蓝色)
+                ctx.beginPath();
+                ctx.moveTo(x1, y1);
+                ctx.lineTo(x2, y2);
+                ctx.lineTo(dragX, dragY);
+                ctx.closePath();
+                ctx.fillStyle = colors.triangle1;
+                ctx.fill();
+                ctx.strokeStyle = colors.shapeBorder;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                
+                // 再绘制三角形2(粉色)
+                ctx.beginPath();
+                ctx.moveTo(x3, y3);
+                ctx.lineTo(x4, y4);
+                ctx.lineTo(dragX, dragY);
+                ctx.closePath();
+                ctx.fillStyle = colors.triangle2;
+                ctx.fill();
+                ctx.strokeStyle = colors.shapeBorder;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            }
+            
+            // 绘制长方形的边框
+            ctx.beginPath();
+            ctx.rect(x1, y1, shapeDimensions.width, shapeDimensions.height);
+            ctx.strokeStyle = colors.shapeBorder;
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            
+            // 长方形面积 = 长 * 宽 = 100
+            const actualArea = 100;
+            
+            // 计算三角形1的面积：(x1,y1), (x2,y2), (dragX,dragY)
+            const rawArea1 = Math.abs((x1 * (y2 - dragY) + x2 * (dragY - y1) + dragX * (y1 - y2)) / 2);
+            
+            // 计算三角形2的面积：(x3,y3), (x4,y4), (dragX,dragY)
+            const rawArea2 = Math.abs((x3 * (y4 - dragY) + x4 * (dragY - y3) + dragX * (y3 - y4)) / 2);
+            
+            // 计算长方形的实际像素面积（长 * 宽）
+            const area = shapeDimensions.width * shapeDimensions.height;
+            
+            // 按比例缩放到总面积为100
+            const scaleFactor = actualArea / area;
+            triangle1Area = rawArea1 * scaleFactor;
+            triangle2Area = rawArea2 * scaleFactor;
+            
+            // 更新面积显示
+            updateAreaDisplay();
+        }
+
+        // 绘制梯形
+        function drawTrapezoid() {
+            // 计算梯形的四个顶点
+            const topWidth = shapeDimensions.width * 0.6; // 上底宽度为下底的60%
+            const x1 = shapePosition.x + (shapeDimensions.width - topWidth) / 2;
+            const y1 = shapePosition.y;
+            const x2 = x1 + topWidth;
+            const y2 = shapePosition.y;
+            const x3 = shapePosition.x + shapeDimensions.width;
+            const y3 = shapePosition.y + shapeDimensions.height;
+            const x4 = shapePosition.x;
+            const y4 = shapePosition.y + shapeDimensions.height;
+            
+            // 计算梯形两腰的中点
+            const midpoint1 = { x: (x1 + x4) / 2, y: shapePosition.y + shapeDimensions.height / 2 };
+            const midpoint2 = { x: (x2 + x3) / 2, y: shapePosition.y + shapeDimensions.height / 2 };
+            
+            // 计算拖动点在梯形上的位置
+            const dragX = dragPoint.x;
+            const dragY = dragPoint.y;
+            
+            // 计算两个三角形的顶点
+            // 三角形1: (x1,y1), (x2,y2), (dragX,dragY) - 上底边两个端点和拖动点
+            // 三角形2: (x3,y3), (x4,y4), (dragX,dragY) - 下底边两个端点和拖动点
+            
+            // 根据拖动点位置决定绘制顺序
+            // 圆点在上底边之上时，保持粉色区域(三角形2)在上
+            // 圆点在下底边之下时，保持蓝色区域(三角形1)在上
+            const topY = Math.max(y1, y2);
+            const bottomY = Math.min(y3, y4);
+            const drawTriangle1First = dragY > bottomY;
+            
+            if (drawTriangle1First) {
+                // 先绘制三角形2(粉色)
+                ctx.beginPath();
+                ctx.moveTo(x3, y3);
+                ctx.lineTo(x4, y4);
+                ctx.lineTo(dragX, dragY);
+                ctx.closePath();
+                ctx.fillStyle = colors.triangle2;
+                ctx.fill();
+                ctx.strokeStyle = colors.shapeBorder;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                
+                // 再绘制三角形1(蓝色)
+                ctx.beginPath();
+                ctx.moveTo(x1, y1);
+                ctx.lineTo(x2, y2);
+                ctx.lineTo(dragX, dragY);
+                ctx.closePath();
+                ctx.fillStyle = colors.triangle1;
+                ctx.fill();
+                ctx.strokeStyle = colors.shapeBorder;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            } else {
+                // 先绘制三角形1(蓝色)
+                ctx.beginPath();
+                ctx.moveTo(x1, y1);
+                ctx.lineTo(x2, y2);
+                ctx.lineTo(dragX, dragY);
+                ctx.closePath();
+                ctx.fillStyle = colors.triangle1;
+                ctx.fill();
+                ctx.strokeStyle = colors.shapeBorder;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                
+                // 再绘制三角形2(粉色)
+                ctx.beginPath();
+                ctx.moveTo(x3, y3);
+                ctx.lineTo(x4, y4);
+                ctx.lineTo(dragX, dragY);
+                ctx.closePath();
+                ctx.fillStyle = colors.triangle2;
+                ctx.fill();
+                ctx.strokeStyle = colors.shapeBorder;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            }
+            
+            // 绘制梯形的边框
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.lineTo(x3, y3);
+            ctx.lineTo(x4, y4);
+            ctx.closePath();
+            ctx.strokeStyle = colors.shapeBorder;
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            
+            // 绘制梯形的中线（连接两腰中点的虚线）
+            ctx.beginPath();
+            ctx.moveTo(midpoint1.x, midpoint1.y);
+            ctx.lineTo(midpoint2.x, midpoint2.y);
+            ctx.strokeStyle = '#666666';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([5, 5]); // 设置为虚线
+            ctx.stroke();
+            ctx.setLineDash([]); // 重置为实线
+            
+            // 梯形面积 = (上底 + 下底) * 高 / 2 = 100
+            const actualArea = 100;
+            
+            // 计算三角形1的面积：(x1,y1), (x2,y2), (dragX,dragY)
+            const rawArea1 = Math.abs((x1 * (y2 - dragY) + x2 * (dragY - y1) + dragX * (y1 - y2)) / 2);
+            
+            // 计算三角形2的面积：(x3,y3), (x4,y4), (dragX,dragY)
+            const rawArea2 = Math.abs((x3 * (y4 - dragY) + x4 * (dragY - y3) + dragX * (y3 - y4)) / 2);
+            
+            // 计算梯形的实际像素面积（(上底 + 下底) * 高 / 2）
+            const trapezoidArea = (topWidth + shapeDimensions.width) * shapeDimensions.height / 2;
+            
+            // 按比例缩放到总面积为100
+            const scaleFactor = actualArea / trapezoidArea;
+            triangle1Area = rawArea1 * scaleFactor;
+            triangle2Area = rawArea2 * scaleFactor;
+            
+            // 更新面积显示
+            updateAreaDisplay();
+        }
+
+        // 绘制拖动点
+        function drawDragPoint() {
+            // 缩小拖动点尺寸到原来的1/3
+            const radius = 5; // 原半径15的1/3
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(dragPoint.x, dragPoint.y, radius, 0, Math.PI * 2);
+            ctx.fillStyle = colors.dragPoint;
+            ctx.fill();
+            ctx.strokeStyle = colors.dragPointBorder;
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            
+            // 添加高亮效果
+            ctx.beginPath();
+            ctx.arc(dragPoint.x, dragPoint.y, radius + 2, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.8)';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        // 更新面积显示
+        function updateAreaDisplay() {
+            // 计算三角形面积和与差
+            const areaSum = triangle1Area + triangle2Area;
+            const areaDiff = Math.abs(triangle1Area - triangle2Area);
+            
+            // 更新左侧控制面板的面积显示
+            document.getElementById('area1').textContent = triangle1Area.toFixed(2);
+            document.getElementById('area2').textContent = triangle2Area.toFixed(2);
+            document.getElementById('total-area').textContent = areaSum.toFixed(2);
+            document.getElementById('area-diff').textContent = areaDiff.toFixed(2);
+        }
+
+        // 处理鼠标按下事件
+        function handleMouseDown(e) {
+            const rect = canvas.getBoundingClientRect();
+            const mouseX = e.clientX - rect.left;
+            const mouseY = e.clientY - rect.top;
+            
+            // 检查是否点击在拖动点上
+            const dx = mouseX - dragPoint.x;
+            const dy = mouseY - dragPoint.y;
+            const distance = Math.sqrt(dx * dx + dy * dy);
+            
+            if (distance <= 15) { // 15是拖动点的点击范围
+                isDragging = true;
+                canvas.style.cursor = 'grabbing';
+            }
+        }
+
+        // 处理鼠标移动事件
+        function handleMouseMove(e) {
+            if (!isDragging) {
+                // 检查鼠标是否悬停在拖动点上
+                const rect = canvas.getBoundingClientRect();
+                const mouseX = e.clientX - rect.left;
+                const mouseY = e.clientY - rect.top;
+                
+                const dx = mouseX - dragPoint.x;
+                const dy = mouseY - dragPoint.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                
+                canvas.style.cursor = distance <= 10 ? 'grab' : 'default'; // 调整检测半径
+                return;
+            }
+            
+            // 更新拖动点位置
+            const rect = canvas.getBoundingClientRect();
+            let newX = e.clientX - rect.left;
+            let newY = e.clientY - rect.top;
+            
+            // 梯形中线吸附功能
+            if (currentShape === 'trapezoid') {
+                const topWidth = shapeDimensions.width * 0.6;
+                const x1 = shapePosition.x + (shapeDimensions.width - topWidth) / 2;
+                const x2 = x1 + topWidth;
+                const x3 = shapePosition.x + shapeDimensions.width;
+                const x4 = shapePosition.x;
+                
+                // 计算梯形两腰的中点
+                const midpoint1 = { x: (x1 + x4) / 2, y: shapePosition.y + shapeDimensions.height / 2 };
+                const midpoint2 = { x: (x2 + x3) / 2, y: shapePosition.y + shapeDimensions.height / 2 };
+                
+                // 计算鼠标位置到中线的距离
+                const lineLength = Math.sqrt(Math.pow(midpoint2.x - midpoint1.x, 2) + Math.pow(midpoint2.y - midpoint1.y, 2));
+                const distance = Math.abs((midpoint2.y - midpoint1.y) * newX - (midpoint2.x - midpoint1.x) * newY + midpoint2.x * midpoint1.y - midpoint2.y * midpoint1.x) / lineLength;
+                
+                // 如果距离小于阈值，则吸附到中线上
+                const snapThreshold = 10;
+                if (distance < snapThreshold) {
+                    // 计算吸附点
+                    const t = ((newX - midpoint1.x) * (midpoint2.x - midpoint1.x) + (newY - midpoint1.y) * (midpoint2.y - midpoint1.y)) / Math.pow(lineLength, 2);
+                    const clampedT = Math.max(0, Math.min(1, t)); // 限制在0到1之间
+                    newY = midpoint1.y + clampedT * (midpoint2.y - midpoint1.y);
+                }
+            }
+            
+            // 允许拖动点在整个展示区内自由移动
+            dragPoint.x = Math.max(0, Math.min(newX, canvasWidth));
+            dragPoint.y = Math.max(0, Math.min(newY, canvasHeight));
+            
+            // 重绘图形
+            drawShape();
+        }
+
+        // 处理鼠标释放事件
+        function handleMouseUp() {
+            isDragging = false;
+            canvas.style.cursor = 'default';
+        }
+
+        // 处理触摸开始事件
+        function handleTouchStart(e) {
+            e.preventDefault(); // 防止页面滚动
+            if (e.touches.length === 1) {
+                const touch = e.touches[0];
+                const mouseEvent = new MouseEvent('mousedown', {
+                    clientX: touch.clientX,
+                    clientY: touch.clientY
+                });
+                handleMouseDown(mouseEvent);
+            }
+        }
+
+        // 处理触摸移动事件
+        function handleTouchMove(e) {
+            e.preventDefault(); // 防止页面滚动
+            if (e.touches.length === 1) {
+                const touch = e.touches[0];
+                const mouseEvent = new MouseEvent('mousemove', {
+                    clientX: touch.clientX,
+                    clientY: touch.clientY
+                });
+                handleMouseMove(mouseEvent);
+            }
+        }
+
+        // 处理触摸结束事件
+        function handleTouchEnd(e) {
+            e.preventDefault();
+            handleMouseUp();
+        }
+
+        // 页面加载完成后初始化
+        window.addEventListener('load', init);
+    </script>
+</body>
+</html>
